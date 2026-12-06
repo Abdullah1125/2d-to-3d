@@ -1,0 +1,13 @@
+# Örnek Pix2Vox yapılandırması (hull modu: ön + yan [+ üst])
+# Çalıştır: pix2vox build examples/hero.toml
+
+front = "front.png"
+side = "side.png"
+# top = "top.png"   # üçüncü görüntüyü eklemek için satırı aç
+
+alpha_threshold = 1
+crop = true
+
+target_height = 1.8   # metre; pixel_size verilmezse bundan hesaplanır
+
+out = "hero.vox"

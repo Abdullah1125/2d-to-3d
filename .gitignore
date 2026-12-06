@@ -1,0 +1,13 @@
+build/
+dist/
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+*.blend1
+*.blend2
+
+# tools/build_addon.py tarafından pix2vox/ paketinden otomatik üretilir
+blender_addon/pix2vox_addon/pix2vox/
+
+# Büyük ikili dosyalar Git LFS ile takip edilmeli (bkz. .gitattributes)
