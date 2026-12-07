@@ -1,5 +1,6 @@
 import numpy as np
 
+import pix2vox.image as image_mod
 from pix2vox.image import LoadedImage, auto_pixelate, crop_to_content, extract_palette
 
 
@@ -72,6 +73,24 @@ def test_auto_pixelate_rejects_bad_palette_size():
         assert False, "ValueError bekleniyordu"
     except ValueError:
         pass
+
+
+def test_auto_pixelate_works_without_pillow(monkeypatch):
+    """Blender'ın kendi Python'unda Pillow yokken kullanılan saf numpy yedek yolu."""
+    monkeypatch.setattr(image_mod, "_HAS_PIL", False)
+
+    rgba = _gradient_rgba(200, 150)
+    img = LoadedImage(rgba=rgba)
+    out = auto_pixelate(img, alpha_threshold=1, target_height=40, palette_size=16)
+
+    assert out.height <= 40
+    opaque = out.opaque_mask(alpha_threshold=1)
+    assert opaque.any()
+    colors = out.rgb()[opaque]
+    uniq = np.unique(colors.reshape(-1, 3), axis=0)
+    assert len(uniq) <= 16
+    alpha = out.rgba[:, :, 3]
+    assert set(np.unique(alpha).tolist()) <= {0, 255}
 
 
 def test_extract_palette_unique_colors():
