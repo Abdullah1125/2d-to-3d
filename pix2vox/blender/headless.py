@@ -9,7 +9,8 @@ Kullanım::
 ``pix2vox/cli.py`` bu betiği ``PIX2VOX_BLENDER`` (veya PATH'teki ``blender``)
 aracılığıyla kendisi çağırır; elle çalıştırmak yalnızca hata ayıklama içindir.
 
-**Not:** Bu betik gerçek bir Blender kurulumu olmadan test edilmemiştir.
+**Not:** FBX dışa aktarma yolu Blender 5.0.1'de elle doğrulandı. ``--preview``
+ve ``.glb``/``.obj``/``.blend`` çıkışları henüz ayrıca doğrulanmadı.
 """
 
 from __future__ import annotations

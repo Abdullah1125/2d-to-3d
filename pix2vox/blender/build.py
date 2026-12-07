@@ -1,10 +1,12 @@
 """Mesh verisini bpy objesine çevirir, palet dokusu + materyal uygular, dışa aktarır.
 
-**Not:** Bu modül yalnızca Blender içinde (``bpy``) çalışır ve bu depoda
-gerçek bir Blender ikili dosyası olmadan **test edilmemiştir**. Mantık,
-CLAUDE.md'deki Blender notlarına (API farkları için try/except, palet
-dokusu + UV ile renklendirme, FBX ayarları) göre yazılmıştır; `blender -b`
-ile uçtan uca doğrulama yapılmadan "çalışıyor" diye sunulmamalıdır.
+**Not:** Bu modül yalnızca Blender içinde (``bpy``) çalışır. FBX dışa
+aktarma yolu (``export_fbx``) Blender 5.0.1'de elle doğrulandı (hatasız
+tamamlandı). ``export_glb``/``export_obj``/``export_blend`` ve
+``render_preview`` henüz ayrıca doğrulanmadı; CLAUDE.md'deki Blender
+notlarına (API farkları için try/except, palet dokusu + UV ile
+renklendirme, FBX ayarları) göre yazılmıştır ama uçtan uca test edilmeden
+"çalışıyor" diye sunulmamalıdır.
 
 Izgara -> Blender koordinat dönüşümü (bkz. CLAUDE.md "Koordinat ve ölçek
 kuralları"): ``mesher.py`` köşeleri voksel ızgara biriminde (köşe

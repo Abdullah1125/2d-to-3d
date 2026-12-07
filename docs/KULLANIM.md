@@ -21,10 +21,11 @@ Windows'ta ortam değişkenini kalıcı ayarlamak için:
 setx PIX2VOX_BLENDER "C:\Program Files\Blender Foundation\Blender 4.2\blender.exe"
 ```
 
-> Not: Bu depoda gerçek bir Blender kurulumu olmadığı için `pix2vox/blender/` ve
-> `blender_addon/` kodu **test edilmemiştir**. `.vox` çıkışı tamamen saf
-> Python'dur ve testlerle doğrulanmıştır; diğer formatları ilk kullanımda
-> dikkatle kontrol edin.
+> Not: `.vox` çıkışı tamamen saf Python'dur ve testlerle doğrulanmıştır.
+> `.fbx` dışa aktarma Blender 5.0.1'de elle doğrulandı (hatasız tamamlandı).
+> `.glb`/`.obj`/`.blend` çıkışları, önizleme (`pix2vox preview`) ve Blender
+> eklenti paneli (`blender_addon/`) henüz ayrıca doğrulanmadı; ilk
+> kullanımda dikkatle kontrol edin.
 
 ## 2. İlk modelinizi üretme
 

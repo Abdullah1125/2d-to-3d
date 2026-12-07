@@ -58,10 +58,13 @@ pytest
 ```
 
 Çekirdek testler (`volume`, `mesher`, `export_vox`, `config`, `image`, `cli`) yalnızca
-`numpy`/`pillow` kullanır, Blender gerektirmez. Blender'a özel kod
-(`pix2vox/blender/`, `blender_addon/`) bu depoda **test edilmemiştir** — gerçek bir
-Blender kurulumuyla uçtan uca doğrulama henüz yapılmadı (bkz. `docs/KULLANIM.md`
-"Sık Sorunlar" bölümü).
+`numpy`/`pillow` kullanır, Blender gerektirmez.
+
+Blender'a özel kod (`pix2vox/blender/headless.py` ile `.fbx` dışa aktarma) **Blender
+5.0.1'de elle doğrulandı** (`pix2vox build front.png --side side.png --out x.fbx`
+komutu hatasız tamamlandı ve FBX dosyası üretildi). `.glb`/`.obj`/`.blend` çıkışları,
+ortografik önizleme (`pix2vox preview`) ve Blender eklenti paneli (`blender_addon/`)
+henüz ayrıca doğrulanmadı.
 
 ## Blender eklentisi
 
