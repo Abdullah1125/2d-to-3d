@@ -34,6 +34,11 @@ class Pix2VoxConfig:
     alpha_threshold: int = 1  # bu değerin altındaki alfa = şeffaf (yok)
     crop: bool = True  # şeffaf kenarları kırp
 
+    # Pixel-art olmayan (gölgeli/yüksek çözünürlüklü) çizimler için ön-işlem
+    auto_pixelate: bool = False  # açılırsa küçült + renk sayısını azalt (posterize)
+    pixelate_height: int = 64  # auto_pixelate: hedef piksel yüksekliği
+    palette_size: int = 24  # auto_pixelate: hedef renk sayısı (2-255)
+
     # Hacim üretimi
     depth: int = 1  # yalnızca tek görüntü (extrude) modunda: kalınlık (piksel/voxel)
     inflate: bool = False  # tek görüntüde kenardan merkeze şişirme
@@ -63,6 +68,10 @@ class Pix2VoxConfig:
                 raise ConfigError(f"`{name}` dosyası bulunamadı: {p}")
         if not (0 <= self.alpha_threshold <= 255):
             raise ConfigError("`alpha_threshold` 0-255 aralığında olmalı.")
+        if self.pixelate_height < 1:
+            raise ConfigError("`pixelate_height` en az 1 olmalı.")
+        if not (2 <= self.palette_size <= 255):
+            raise ConfigError("`palette_size` 2-255 aralığında olmalı.")
         if self.depth < 1:
             raise ConfigError("`depth` en az 1 olmalı.")
         if self.inflate_scale <= 0:

@@ -82,6 +82,46 @@ def crop_to_content(img: LoadedImage, alpha_threshold: int) -> LoadedImage:
     return LoadedImage(rgba=img.rgba[top : bottom + 1, left : right + 1, :].copy(), path=img.path)
 
 
+def auto_pixelate(
+    img: LoadedImage,
+    alpha_threshold: int,
+    target_height: int = 64,
+    palette_size: int = 24,
+) -> LoadedImage:
+    """Pixel-art olmayan (gölgeli/yüksek çözünürlüklü) çizimleri bu araca uygun hâle getirir.
+
+    Sırasıyla: şeffaf kenarları kırpar, ``target_height`` piksele küçültür
+    (yalnızca mevcut yükseklik bundan büyükse — zaten küçük bir sprite'ı
+    büyütmez), renk sayısını ``palette_size``'a indirger (posterize) ve
+    kenar alfa'sını netleştirir (yarı şeffaf kenar pikselleri tek bir renge
+    karışmasın diye ikili hâle getirir). Bu olmadan, yumuşak gölgeli bir
+    illüstrasyon binlerce benzersiz renk içerir; bu da `.vox` çıkışının
+    255 renk sınırını aşar ve greedy meshing hiç birleşemediği için
+    `.fbx`/`.glb` çıkışında devasa bir poligon sayısına yol açar.
+    """
+    if not _HAS_PIL:
+        raise RuntimeError("auto_pixelate için Pillow gereklidir.")
+    if palette_size < 2 or palette_size > 255:
+        raise ValueError("palette_size 2-255 aralığında olmalı.")
+
+    cropped = crop_to_content(img, alpha_threshold)
+    pil_img = _PILImage.fromarray(cropped.rgba, "RGBA")
+
+    w, h = pil_img.size
+    if h > target_height and target_height > 0:
+        new_w = max(1, round(w * target_height / h))
+        pil_img = pil_img.resize((new_w, target_height), _PILImage.LANCZOS)
+
+    rgb_img = pil_img.convert("RGB")
+    quantized = rgb_img.quantize(colors=palette_size, method=_PILImage.MEDIANCUT).convert("RGB")
+
+    alpha = np.asarray(pil_img.split()[-1], dtype=np.uint8)
+    alpha_bin = np.where(alpha >= alpha_threshold, 255, 0).astype(np.uint8)
+
+    out = np.dstack([np.asarray(quantized, dtype=np.uint8), alpha_bin])
+    return LoadedImage(rgba=out, path=img.path)
+
+
 def extract_palette(images: list[LoadedImage], alpha_threshold: int, max_colors: int = 4096) -> np.ndarray:
     """Dolu piksellerin benzersiz RGB renklerini döndürür, shape (N, 3) uint8."""
     colors: set[tuple[int, int, int]] = set()

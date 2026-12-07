@@ -82,6 +82,33 @@ pix2vox build config.toml
 | Piksel boyutu | `pixel_size` / `--pixel-size` | 1 pikselin kaç **metre** olacağı. Verilirse `target_height` yok sayılır. | Genelde boş bırakın |
 | Hedef yükseklik | `target_height` / `--target-height` | `pixel_size` verilmezse, modelin toplam yüksekliği buna gelecek şekilde otomatik ölçeklenir. | `1.8` (insan boyu) |
 | Çıkış | `out` / `--out` | `.vox` / `.fbx` / `.glb` / `.obj` / `.blend` | `.fbx` (Mixamo için) veya `.vox` (hızlı önizleme) |
+| Otomatik pixel'leştir | `auto_pixelate` / `--auto-pixelate` | Pixel-art **olmayan** (gölgeli/yüksek çözünürlüklü) çizimleri küçültüp renk sayısını azaltır. Bkz. bölüm 4.1. | Yalnızca pixel-art olmayan çizimlerde açın |
+| Pixel'leştirme yüksekliği | `pixelate_height` / `--pixelate-height` | `auto_pixelate` açıkken hedef piksel yüksekliği. | 64-150 (yüksek = daha fazla detay ama daha çok poligon) |
+| Pixel'leştirme renk sayısı | `palette_size` / `--palette-size` | `auto_pixelate` açıkken hedef renk sayısı (2-255). | 16-32 |
+
+### 4.1 Pixel-art olmayan (gölgeli/illüstrasyon) çizimler
+
+Bu araç temelde **düz renkli pixel-art sprite** varsayımıyla çalışır: her
+piksel = tek bir voksel rengi. Yumuşak gölgeli, anti-alias'lı bir
+illüstrasyon (örn. bir çizim programında boyanmış karakter) doğrudan
+verilirse genelde **binlerce benzersiz renk** içerir — bu da:
+
+- `.vox` çıkışında MagicaVoxel'in 255 renk sınırını aşar (`HATA: MagicaVoxel paleti en çok 255 renk destekler`),
+- `.fbx`/`.glb` çıkışında ise greedy meshing komşu voksel renklerini neredeyse hiç birleştiremediği için devasa, oyun için kullanılamayacak bir poligon sayısına yol açar.
+
+Çözüm: `--auto-pixelate` bayrağı (veya TOML'de `auto_pixelate = true`).
+Bu, görüntüyü içe aktarırken otomatik olarak **küçültür** (`pixelate_height`
+piksele) ve **renk sayısını azaltır** (`palette_size` renge, posterize).
+Tek görüntülü bir illüstrasyon için önerilen komut:
+
+```bash
+pix2vox build cizim.png --auto-pixelate --pixelate-height 96 --palette-size 24 --inflate --out karakter.fbx
+```
+
+- Sadece tek görüntünüz varsa `--inflate` kullanın (düz "karton" extrude yerine daha yuvarlak/figür gibi bir hacim verir).
+- `pixelate_height` ne kadar yüksekse detay o kadar korunur ama poligon sayısı artar; `pix2vox check` ile önce üçgen sayısını kontrol edin (Mixamo için 50.000'in altında kalması önerilir).
+- `palette_size`'ı düşürmek (örn. 12-16) daha "bloklu"/stilize bir görünüm verir; yükseltmek (örn. 48-64) daha yumuşak geçişler korur ama `.vox` çıkışında 255'i geçmemelidir.
+- Bu, görüntünün **yalnızca tek açıdan** (genelde önden) çekilmiş/çizilmiş olması gerçeğini değiştirmez: sonuç hâlâ o tek görüntüden tahmin edilen bir hacimdir, gerçek yan profili yansıtmaz.
 
 ## 4. Görüntü hazırlama ipuçları
 

@@ -41,6 +41,22 @@ def test_inflate_rejects_side_or_top(tmp_path):
         cfg.validate()
 
 
+def test_validate_rejects_bad_palette_size(tmp_path):
+    front = tmp_path / "f.png"
+    front.write_bytes(b"\x89PNG")
+    cfg = Pix2VoxConfig(front=front, auto_pixelate=True, palette_size=1)
+    with pytest.raises(ConfigError):
+        cfg.validate()
+
+
+def test_validate_rejects_bad_pixelate_height(tmp_path):
+    front = tmp_path / "f.png"
+    front.write_bytes(b"\x89PNG")
+    cfg = Pix2VoxConfig(front=front, auto_pixelate=True, pixelate_height=0)
+    with pytest.raises(ConfigError):
+        cfg.validate()
+
+
 def test_from_toml_resolves_paths_relative_to_config(tmp_path):
     (tmp_path / "front.png").write_bytes(b"\x89PNG")
     toml_path = tmp_path / "cfg.toml"

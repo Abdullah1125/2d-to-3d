@@ -22,8 +22,8 @@ from pathlib import Path
 import numpy as np
 
 from .config import ConfigError, Pix2VoxConfig
-from .export_vox import write_vox
-from .image import crop_to_content, load_image
+from .export_vox import VoxError, write_vox
+from .image import LoadedImage, auto_pixelate, crop_to_content, load_image
 from .mesher import MeshData, extract_mesh
 from .volume import build_extrude, build_hull, build_inflate
 
@@ -40,7 +40,8 @@ def _config_from_cli(args: argparse.Namespace) -> Pix2VoxConfig:
 
     overrides = {}
     for name in ("side", "top", "back", "out", "depth", "alpha_threshold", "inflate",
-                 "inflate_scale", "pixel_size", "target_height", "crop"):
+                 "inflate_scale", "pixel_size", "target_height", "crop",
+                 "auto_pixelate", "pixelate_height", "palette_size"):
         value = getattr(args, name, None)
         if value is not None:
             overrides[name] = value
@@ -62,19 +63,27 @@ def _config_from_cli(args: argparse.Namespace) -> Pix2VoxConfig:
     return cfg
 
 
+def _load_input_image(cfg: Pix2VoxConfig, path) -> LoadedImage:
+    """``load_image`` + (gerekirse) ``auto_pixelate``/``crop_to_content`` ön-işlemi."""
+    img = load_image(path)
+    if cfg.auto_pixelate:
+        return auto_pixelate(img, cfg.alpha_threshold, cfg.pixelate_height, cfg.palette_size)
+    if cfg.crop and not cfg.side and not cfg.top:
+        return crop_to_content(img, cfg.alpha_threshold)
+    return img
+
+
 def build_volume_and_mesh(cfg: Pix2VoxConfig) -> tuple[np.ndarray, np.ndarray, MeshData, float]:
     """Config'ten hacim (occ, color) ve örgüyü (mesh) üretir. ``pixel_size``'ı da döner."""
     cfg.validate()
 
-    front = load_image(cfg.front)  # type: ignore[arg-type]
-    if cfg.crop and not cfg.side and not cfg.top:
-        front = crop_to_content(front, cfg.alpha_threshold)
+    front = _load_input_image(cfg, cfg.front)  # type: ignore[arg-type]
     front_opaque = front.opaque_mask(cfg.alpha_threshold)
     front_rgb = front.rgb()
 
     back_opaque = back_rgb = None
     if cfg.back is not None:
-        back = load_image(cfg.back)
+        back = _load_input_image(cfg, cfg.back)
         back_opaque = back.opaque_mask(cfg.alpha_threshold)
         back_rgb = back.rgb()
 
@@ -86,12 +95,12 @@ def build_volume_and_mesh(cfg: Pix2VoxConfig) -> tuple[np.ndarray, np.ndarray, M
     else:  # hull
         if cfg.side is None:
             raise ConfigError("hull modu için `side` (yan görüntü) zorunludur.")
-        side = load_image(cfg.side)
+        side = _load_input_image(cfg, cfg.side)
         side_opaque = side.opaque_mask(cfg.alpha_threshold)
         side_rgb = side.rgb()
         top_opaque = top_rgb = None
         if cfg.top is not None:
-            top = load_image(cfg.top)
+            top = _load_input_image(cfg, cfg.top)
             top_opaque = top.opaque_mask(cfg.alpha_threshold)
             top_rgb = top.rgb()
         occ, color = build_hull(
@@ -156,6 +165,12 @@ def cmd_build(args: argparse.Namespace) -> int:
                 extra += ["--pixel-size", str(cfg.pixel_size)]
             else:
                 extra += ["--target-height", str(cfg.target_height)]
+            if cfg.auto_pixelate:
+                extra += [
+                    "--auto-pixelate",
+                    "--pixelate-height", str(cfg.pixelate_height),
+                    "--palette-size", str(cfg.palette_size),
+                ]
         return _run_blender_headless(extra)
 
     print(f"HATA: Desteklenmeyen çıkış uzantısı: {suffix}", file=sys.stderr)
@@ -187,6 +202,8 @@ def cmd_check(args: argparse.Namespace) -> int:
     print(f"Palet renk sayısı: {mesh.palette.shape[1]}")
     print(f"pixel_size (m/piksel): {pixel_size:.5f}")
     print(f"Tahmini model yüksekliği: {occ.shape[2] * pixel_size:.3f} m")
+    if cfg.auto_pixelate:
+        print(f"auto_pixelate: açık (hedef yükseklik={cfg.pixelate_height}px, palet={cfg.palette_size} renk)")
     return 0
 
 
@@ -204,6 +221,12 @@ def cmd_preview(args: argparse.Namespace) -> int:
             extra += ["--side", str(cfg.side)]
         if cfg.top:
             extra += ["--top", str(cfg.top)]
+        if cfg.auto_pixelate:
+            extra += [
+                "--auto-pixelate",
+                "--pixelate-height", str(cfg.pixelate_height),
+                "--palette-size", str(cfg.palette_size),
+            ]
     return _run_blender_headless(extra)
 
 
@@ -223,6 +246,18 @@ def build_arg_parser() -> argparse.ArgumentParser:
         p.add_argument("--pixel-size", dest="pixel_size", type=float, help="Metre/piksel")
         p.add_argument("--target-height", dest="target_height", type=float, help="Hedef model yüksekliği (m)")
         p.add_argument("--no-crop", dest="crop", action="store_false", default=None, help="Şeffaf kenarları kırpma")
+        p.add_argument(
+            "--auto-pixelate", dest="auto_pixelate", action="store_true", default=None,
+            help="Pixel-art olmayan (gölgeli/yüksek çözünürlüklü) çizimleri otomatik küçült + renk azalt",
+        )
+        p.add_argument(
+            "--pixelate-height", dest="pixelate_height", type=int,
+            help="auto_pixelate: hedef piksel yüksekliği (varsayılan 64)",
+        )
+        p.add_argument(
+            "--palette-size", dest="palette_size", type=int,
+            help="auto_pixelate: hedef renk sayısı, 2-255 (varsayılan 24)",
+        )
 
     p_build = sub.add_parser("build", help="Model üret ve dışa aktar")
     add_common(p_build)
@@ -247,7 +282,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return args.func(args)
-    except ConfigError as exc:
+    except (ConfigError, VoxError) as exc:
         print(f"HATA: {exc}", file=sys.stderr)
         return 1
 

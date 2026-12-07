@@ -42,6 +42,9 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--inflate-scale", dest="inflate_scale", type=float)
     parser.add_argument("--pixel-size", dest="pixel_size", type=float)
     parser.add_argument("--target-height", dest="target_height", type=float)
+    parser.add_argument("--auto-pixelate", dest="auto_pixelate", action="store_true", default=False)
+    parser.add_argument("--pixelate-height", dest="pixelate_height", type=int)
+    parser.add_argument("--palette-size", dest="palette_size", type=int)
     parser.add_argument("--out", required=True)
     parser.add_argument("--preview", action="store_true", default=False)
     return parser.parse_args(argv)
@@ -73,6 +76,12 @@ def _build_config(args: argparse.Namespace) -> Pix2VoxConfig:
         cfg.pixel_size = args.pixel_size
     if args.target_height is not None:
         cfg.target_height = args.target_height
+    if args.auto_pixelate:
+        cfg.auto_pixelate = True
+    if args.pixelate_height is not None:
+        cfg.pixelate_height = args.pixelate_height
+    if args.palette_size is not None:
+        cfg.palette_size = args.palette_size
     return cfg
 
 

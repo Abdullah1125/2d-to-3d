@@ -37,6 +37,37 @@ def test_check_fails_on_missing_front(tmp_path, capsys):
     assert code == 1
 
 
+def _make_smooth_illustration(path: Path, w: int, h: int) -> None:
+    """Pixel-art olmayan, binlerce benzersiz renge sahip yumuşak bir test görüntüsü."""
+    yy, xx = np.mgrid[0:h, 0:w]
+    arr = np.zeros((h, w, 4), dtype=np.uint8)
+    arr[:, :, 0] = (xx * 255 / max(w - 1, 1)).astype(np.uint8)
+    arr[:, :, 1] = (yy * 255 / max(h - 1, 1)).astype(np.uint8)
+    arr[:, :, 2] = ((xx + yy) * 255 / max(w + h - 2, 1)).astype(np.uint8)
+    cy, cx = h / 2, w / 2
+    circle = (yy - cy) ** 2 / (h / 2) ** 2 + (xx - cx) ** 2 / (w / 2) ** 2 <= 1.0
+    arr[:, :, 3] = np.where(circle, 255, 0)
+    Image.fromarray(arr, "RGBA").save(path)
+
+
+def test_auto_pixelate_lets_high_color_illustration_export_as_vox(tmp_path):
+    front = tmp_path / "illustration.png"
+    _make_smooth_illustration(front, 180, 220)  # binlerce benzersiz renk üretir (256 voksel sınırı içinde kalır)
+
+    out_fail = tmp_path / "direct.vox"
+    code_without = main(["build", str(front), "--out", str(out_fail)])
+    assert code_without == 1  # 255 renk sınırı aşıldığı için başarısız olmalı
+
+    out_ok = tmp_path / "pixelated.vox"
+    code_with = main([
+        "build", str(front),
+        "--auto-pixelate", "--pixelate-height", "48", "--palette-size", "16",
+        "--out", str(out_ok),
+    ])
+    assert code_with == 0
+    assert out_ok.exists()
+
+
 def test_build_from_example_toml(tmp_path):
     toml_src = (_EXAMPLES / "hero.toml").read_text()
     work_dir = tmp_path / "ex"

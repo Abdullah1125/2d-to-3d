@@ -120,6 +120,26 @@ class Pix2VoxSettings(PropertyGroup):
         subtype="FILE_PATH",
         default="//pix2vox_export.fbx",
     )
+    auto_pixelate: BoolProperty(
+        name="Otomatik Pixel'leştir",
+        description="Pixel-art olmayan (gölgeli/yüksek çözünürlüklü) çizimler için: "
+        "görüntüyü otomatik küçültür ve renk sayısını azaltır (posterize)",
+        default=False,
+    )
+    pixelate_height: IntProperty(
+        name="Hedef Yükseklik (px)",
+        description="Otomatik pixel'leştirme sonrası görüntü yüksekliği (piksel)",
+        default=64,
+        min=1,
+        max=1024,
+    )
+    palette_size: IntProperty(
+        name="Renk Sayısı",
+        description="Otomatik pixel'leştirme sonrası hedef renk sayısı (az = daha bloklu/az poligon)",
+        default=24,
+        min=2,
+        max=255,
+    )
 
 
 def _config_from_settings(s: Pix2VoxSettings) -> Pix2VoxConfig:
@@ -135,6 +155,9 @@ def _config_from_settings(s: Pix2VoxSettings) -> Pix2VoxConfig:
         pixel_size=s.pixel_size if s.use_pixel_size else None,
         target_height=s.target_height,
         out=Path(bpy.path.abspath(s.out)) if s.out else Path("pix2vox_export.fbx"),
+        auto_pixelate=s.auto_pixelate,
+        pixelate_height=s.pixelate_height,
+        palette_size=s.palette_size,
     )
     return cfg
 
@@ -239,6 +262,13 @@ class PIX2VOX_PT_panel(Panel):
         col.prop(s, "side")
         col.prop(s, "top")
         col.prop(s, "back")
+
+        col = layout.column()
+        col.label(text="Pixel-Art Olmayan Çizimler İçin")
+        col.prop(s, "auto_pixelate")
+        if s.auto_pixelate:
+            col.prop(s, "pixelate_height")
+            col.prop(s, "palette_size")
 
         col = layout.column()
         col.label(text="Hacim Ayarları")
