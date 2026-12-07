@@ -52,6 +52,13 @@ def _config_from_cli(args: argparse.Namespace) -> Pix2VoxConfig:
             if key in ("side", "top", "back", "out"):
                 value = Path(value)
             setattr(cfg, key, value)
+
+    # Blender alt-süreç olarak farklı bir çalışma dizininde başlayabilir
+    # (özellikle Windows'ta); göreli yollar orada bulunamaz. Hepsini mutlak yola çevir.
+    for name in ("front", "side", "top", "back", "out"):
+        value = getattr(cfg, name)
+        if value is not None:
+            setattr(cfg, name, Path(value).resolve())
     return cfg
 
 
@@ -129,7 +136,8 @@ def cmd_build(args: argparse.Namespace) -> int:
         return 0
 
     if suffix in _BLENDER_FORMATS:
-        toml_path = args.input if Path(args.input).suffix.lower() == ".toml" else None
+        input_path = Path(args.input).resolve()
+        toml_path = input_path if input_path.suffix.lower() == ".toml" else None
         extra = ["--out", str(out)]
         if toml_path:
             extra += ["--config", str(toml_path)]
@@ -184,8 +192,9 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 def cmd_preview(args: argparse.Namespace) -> int:
     cfg = _config_from_cli(args)
-    out = Path(getattr(args, "out", None) or "preview.png")
-    toml_path = args.input if Path(args.input).suffix.lower() == ".toml" else None
+    out = Path(getattr(args, "out", None) or "preview.png").resolve()
+    input_path = Path(args.input).resolve()
+    toml_path = input_path if input_path.suffix.lower() == ".toml" else None
     extra = ["--preview", "--out", str(out)]
     if toml_path:
         extra += ["--config", str(toml_path)]
